@@ -1,7 +1,6 @@
 #define PLUGIN_EXPORTS
 #include "PluginInterface.h"
 #include <cmath>
-#include <cstring>
 #include <string>
 
 extern "C" {
@@ -31,22 +30,15 @@ PLUGIN_API const char* get_plugin_description(void) {
 }
 
 PLUGIN_API int calculate(const double* args, int num_args, double* out_result, char* err_buf, int err_buf_size) {
-    if (!args || num_args != 1 || !out_result) {
-        if (err_buf && err_buf_size > 0) {
-            std::strncpy(err_buf, "sqrt expects exactly 1 argument", err_buf_size - 1);
-            err_buf[err_buf_size - 1] = '\0';
-        }
+    if (!plugin_utils::check_args(args, num_args, 1, out_result, err_buf, err_buf_size, "sqrt expects exactly 1 argument")) {
         return PLUGIN_ERROR;
     }
 
     double x = args[0];
 
     if (x < 0.0) {
-        if (err_buf && err_buf_size > 0) {
-            std::string msg = "sqrt: argument cannot be negative (got " + std::to_string(x) + ")";
-            std::strncpy(err_buf, msg.c_str(), err_buf_size - 1);
-            err_buf[err_buf_size - 1] = '\0';
-        }
+        std::string msg = "sqrt: argument cannot be negative (got " + std::to_string(x) + ")";
+        plugin_utils::set_error(err_buf, err_buf_size, msg.c_str());
         return PLUGIN_ERROR;
     }
 

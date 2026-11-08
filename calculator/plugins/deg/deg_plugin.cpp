@@ -1,8 +1,6 @@
 #define PLUGIN_EXPORTS
 #include "PluginInterface.h"
 #include <cmath>
-#include <cstring>
-#include <string>
 
 extern "C" {
 
@@ -31,11 +29,7 @@ PLUGIN_API const char* get_plugin_description(void) {
 }
 
 PLUGIN_API int calculate(const double* args, int num_args, double* out_result, char* err_buf, int err_buf_size) {
-    if (!args || num_args != 2 || !out_result) {
-        if (err_buf && err_buf_size > 0) {
-            std::strncpy(err_buf, "^ operator expects exactly 2 operands", err_buf_size - 1);
-            err_buf[err_buf_size - 1] = '\0';
-        }
+    if (!plugin_utils::check_args(args, num_args, 2, out_result, err_buf, err_buf_size, "^ operator expects exactly 2 operands")) {
         return PLUGIN_ERROR;
     }
 
@@ -43,18 +37,12 @@ PLUGIN_API int calculate(const double* args, int num_args, double* out_result, c
     double exponent = args[1];
 
     if (base == 0.0 && exponent < 0.0) {
-        if (err_buf && err_buf_size > 0) {
-            std::strncpy(err_buf, "Division by zero: 0 raised to negative power", err_buf_size - 1);
-            err_buf[err_buf_size - 1] = '\0';
-        }
+        plugin_utils::set_error(err_buf, err_buf_size, "Division by zero: 0 raised to negative power");
         return PLUGIN_ERROR;
     }
 
     if (base < 0.0 && std::floor(exponent) != exponent) {
-        if (err_buf && err_buf_size > 0) {
-            std::strncpy(err_buf, "Invalid exponentiation: negative base with non-integer power", err_buf_size - 1);
-            err_buf[err_buf_size - 1] = '\0';
-        }
+        plugin_utils::set_error(err_buf, err_buf_size, "Invalid exponentiation: negative base with non-integer power");
         return PLUGIN_ERROR;
     }
 

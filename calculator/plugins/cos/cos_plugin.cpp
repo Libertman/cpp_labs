@@ -1,7 +1,6 @@
 #define PLUGIN_EXPORTS
 #include "PluginInterface.h"
 #include <cmath>
-#include <cstring>
 
 namespace {
 constexpr double PI = 3.14159265358979323846;
@@ -34,11 +33,7 @@ PLUGIN_API const char* get_plugin_description(void) {
 }
 
 PLUGIN_API int calculate(const double* args, int num_args, double* out_result, char* err_buf, int err_buf_size) {
-    if (!args || num_args != 1 || !out_result) {
-        if (err_buf && err_buf_size > 0) {
-            std::strncpy(err_buf, "cos expects exactly 1 argument", err_buf_size - 1);
-            err_buf[err_buf_size - 1] = '\0';
-        }
+    if (!plugin_utils::check_args(args, num_args, 1, out_result, err_buf, err_buf_size, "cos expects exactly 1 argument")) {
         return PLUGIN_ERROR;
     }
 

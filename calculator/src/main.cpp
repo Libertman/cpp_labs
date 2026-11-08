@@ -45,47 +45,61 @@ void printBanner(const calc::Calculator& calculator) {
     std::cout << "========================================" << std::endl;
 }
 
-} // namespace
-
-int main(int argc, char* argv[]) {
-    calc::Calculator calculator;
-
-    std::filesystem::path pluginsDir = "./plugins";
+struct CommandLineOptions {
+    std::filesystem::path pluginsDir{"./plugins"};
     std::string expr;
+};
 
+CommandLineOptions parseCommandLine(int argc, char* argv[]) {
+    CommandLineOptions options;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if ((arg == "--plugins" || arg == "-p") && i + 1 < argc) {
-            pluginsDir = argv[++i];
+            options.pluginsDir = argv[++i];
         } else {
-            if (!expr.empty()) expr += " ";
-            expr += arg;
+            if (!options.expr.empty()) {
+                options.expr += ' ';
+            }
+            options.expr += arg;
         }
     }
 
-    if (!std::filesystem::exists(pluginsDir) && pluginsDir == "./plugins") {
+    if (!std::filesystem::exists(options.pluginsDir) && options.pluginsDir == "./plugins") {
         auto exeDir = getExecutableDir(argv[0]);
         if (std::filesystem::exists(exeDir / "plugins")) {
-            pluginsDir = exeDir / "plugins";
+            options.pluginsDir = exeDir / "plugins";
         }
     }
 
-    calculator.loadPlugins(pluginsDir);
+    return options;
+}
 
-    if (!expr.empty()) {
-        try {
-            double result = calculator.evaluate(expr);
-            std::cout << result << std::endl;
-            return 0;
-        } catch (const calc::CalculatorException& e) {
-            std::cerr << "Error: " << e.what() << std::endl;
-            return 1;
-        } catch (const std::exception& e) {
-            std::cerr << "Unexpected error: " << e.what() << std::endl;
-            return 1;
-        }
+int evaluateBatchExpression(calc::Calculator& calculator, const std::string& expr) {
+    try {
+        double result = calculator.evaluate(expr);
+        std::cout << result << std::endl;
+        return 0;
+    } catch (const calc::CalculatorException& e) {
+        std::cerr << "Error: " << e.what() << std::endl;
+        return 1;
+    } catch (const std::exception& e) {
+        std::cerr << "Unexpected error: " << e.what() << std::endl;
+        return 1;
     }
+}
 
+void processInteractiveLine(calc::Calculator& calculator, const std::string& line) {
+    try {
+        double result = calculator.evaluate(line);
+        std::cout << "Вывод: " << result << std::endl;
+    } catch (const calc::CalculatorException& e) {
+        std::cerr << "Ошибка: " << e.what() << std::endl;
+    } catch (const std::exception& e) {
+        std::cerr << "Непредвиденная ошибка: " << e.what() << std::endl;
+    }
+}
+
+void runInteractiveRepl(calc::Calculator& calculator) {
     printBanner(calculator);
 
     std::string line;
@@ -103,15 +117,34 @@ int main(int argc, char* argv[]) {
             break;
         }
 
-        try {
-            double result = calculator.evaluate(line);
-            std::cout << "Вывод: " << result << std::endl;
-        } catch (const calc::CalculatorException& e) {
-            std::cerr << "Ошибка: " << e.what() << std::endl;
-        } catch (const std::exception& e) {
-            std::cerr << "Непредвиденная ошибка: " << e.what() << std::endl;
-        }
+        processInteractiveLine(calculator, line);
+    }
+}
+
+int runCalculator(int argc, char* argv[]) {
+    CommandLineOptions options = parseCommandLine(argc, argv);
+
+    calc::Calculator calculator;
+    calculator.loadPlugins(options.pluginsDir);
+
+    if (!options.expr.empty()) {
+        return evaluateBatchExpression(calculator, options.expr);
     }
 
+    runInteractiveRepl(calculator);
     return 0;
+}
+
+} // namespace
+
+int main(int argc, char* argv[]) noexcept {
+    try {
+        return runCalculator(argc, argv);
+    } catch (const std::exception& e) {
+        std::cerr << "Fatal error: " << e.what() << std::endl;
+        return 1;
+    } catch (...) {
+        std::cerr << "Unknown fatal error occurred." << std::endl;
+        return 1;
+    }
 }
